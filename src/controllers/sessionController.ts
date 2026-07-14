@@ -124,7 +124,7 @@ class SessionController {
       }
 
       const { id } = req.params;
-      const { questionsAnswers } = req.body;
+      const { questionsAnswers, messages } = req.body;
 
       const session = await InterviewSessionModel.findOne({ sessionId: id });
 
@@ -147,6 +147,9 @@ class SessionController {
       if (questionsAnswers && Array.isArray(questionsAnswers)) {
         session.questionsAnswers = questionsAnswers;
       }
+      if (messages && Array.isArray(messages)) {
+        session.messages = messages;
+      }
 
       // Generate feedback using Groq
       const feedbackPrompt = this.buildFeedbackPrompt(
@@ -168,19 +171,37 @@ class SessionController {
         });
 
         const feedbackText = feedbackCompletion.choices[0]?.message?.content || '';
-        const { score, scores, summary, strengths, weaknesses } = this.parseFeedback(feedbackText);
+        const { score: parsedScore, scores, summary, strengths, weaknesses, questionFeedback } = this.parseFeedback(feedbackText);
 
-        session.overallScore = score;
-        session.scores = scores || {
-          technical: score / 10,
-          communication: score / 10,
-          problemSolving: score / 10,
-          confidence: score / 10,
-          systemDesign: score / 10
+        const computedScores = scores || {
+          technical: parsedScore / 10,
+          communication: parsedScore / 10,
+          problemSolving: parsedScore / 10,
+          confidence: parsedScore / 10,
+          systemDesign: parsedScore / 10
         };
+
+        // Ensure overall score is the average of all 5 fields
+        const calculatedOverall = Math.round(
+          ((computedScores.technical + computedScores.communication + computedScores.problemSolving + computedScores.confidence + computedScores.systemDesign) / 5) * 10
+        );
+
+        session.overallScore = calculatedOverall;
+        session.scores = computedScores;
         session.summary = summary;
         session.strengths = strengths;
         session.weaknesses = weaknesses;
+
+        if (questionFeedback && Array.isArray(questionFeedback)) {
+          session.questionsAnswers.forEach((qa, idx) => {
+            const qf = questionFeedback[idx];
+            if (qf) {
+              qa.score = qf.score;
+              qa.summary = qf.summary;
+              qa.feedback = qf.detailedFeedback;
+            }
+          });
+        }
       } catch (groqError) {
         console.error('Error generating feedback:', groqError);
         // Continue without AI feedback - use basic scoring
@@ -196,6 +217,14 @@ class SessionController {
         session.summary = `Interview completed with ${session.questionsAnswers.length} questions answered.`;
         session.strengths = ['Completed interview'];
         session.weaknesses = [];
+
+        session.questionsAnswers.forEach((qa) => {
+          const answerLength = (qa.answer || '').split(' ').length;
+          const score = Math.min(10, Math.max(4, Math.round((answerLength / 20) * 10)));
+          qa.score = score;
+          qa.summary = 'Basic length-based score';
+          qa.feedback = qa.answer ? 'Your answer was recorded. Detailed AI feedback is unavailable at this time.' : 'No answer provided.';
+        });
       }
 
       session.status = 'completed';
@@ -205,11 +234,11 @@ class SessionController {
       // Update User Streak
       if (!session.userId.startsWith('guest-')) {
         try {
-          const completedSessions = await InterviewSessionModel.find({ 
-            userId: session.userId, 
-            status: 'completed' 
+          const completedSessions = await InterviewSessionModel.find({
+            userId: session.userId,
+            status: 'completed'
           });
-          
+
           if (completedSessions.length > 0) {
             const dates = completedSessions
               .filter((s: any) => s.completedAt || s.createdAt)
@@ -217,7 +246,7 @@ class SessionController {
                 const d = new Date(s.completedAt || s.createdAt);
                 return d.toISOString().split('T')[0];
               });
-            
+
             const uniqueDates = [...new Set(dates)].sort((a, b) => b.localeCompare(a));
 
             let currentStreak = 0;
@@ -252,7 +281,7 @@ class SessionController {
                 }
               }
             }
-            
+
             const user = await UserModel.findOne({ userId: session.userId });
             if (user) {
               user.currentStreak = currentStreak;
@@ -307,19 +336,27 @@ ${qa}
 
 Please evaluate this interview and provide feedback in the following JSON format:
 {
-  "score": <number 0-100>,
+  "score": <number 0-100, average of the 5 scores below multiplied by 10>,
   "scores": {
-    "technical": <number 0-10>,
-    "communication": <number 0-10>,
-    "problemSolving": <number 0-10>,
-    "confidence": <number 0-10>,
-    "systemDesign": <number 0-10>
+    "technical": <number 0-10, evaluate based on technical accuracy>,
+    "communication": <number 0-10, evaluate based on clarity>,
+    "problemSolving": <number 0-10, evaluate based on approach>,
+    "confidence": <number 0-10, evaluate based on tone>,
+    "systemDesign": <number 0-10, evaluate based on architecture>
   },
   "summary": "<one paragraph summary>",
   "strengths": ["<strength 1>", "<strength 2>", ...],
-  "weaknesses": ["<weakness 1>", "<weakness 2>", ...]
+  "weaknesses": ["<weakness 1>", "<weakness 2>", ...],
+  "questionFeedback": [
+    {
+      "score": <number 0-10, uniquely evaluate THIS specific answer's quality>,
+      "summary": "<short summary of THIS specific answer>",
+      "detailedFeedback": "<detailed constructive feedback for THIS specific answer>"
+    }
+  ]
 }
 
+Ensure the questionFeedback array contains one object for each question-answer pair in the exact order they were asked. IMPORTANT: Do NOT give every question the exact same score. Evaluate each answer individually on its own merit.
 Provide ONLY the JSON response, no additional text.`;
   }
 
@@ -347,7 +384,8 @@ Provide ONLY the JSON response, no additional text.`;
       },
       summary: feedbackText || 'Interview completed',
       strengths: ['Answered all questions'],
-      weaknesses: []
+      weaknesses: [],
+      questionFeedback: []
     };
   }
 

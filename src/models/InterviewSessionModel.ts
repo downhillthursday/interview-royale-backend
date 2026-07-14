@@ -5,6 +5,7 @@ export interface IQuestionAnswer {
   answer: string;
   feedback?: string;
   score?: number;
+  summary?: string;
 }
 
 export interface IMessage {
@@ -47,7 +48,8 @@ const questionAnswerSchema = new Schema({
   question: { type: String, required: true },
   answer: { type: String, required: true },
   feedback: { type: String },
-  score: { type: Number }
+  score: { type: Number },
+  summary: { type: String }
 });
 
 const interviewSessionSchema = new Schema<IInterviewSession>(
