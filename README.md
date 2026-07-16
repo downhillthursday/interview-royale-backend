@@ -1,63 +1,88 @@
-# Mock Interview AI Backend
+# Interview Royale Backend
 
-## Overview
-This project is a backend application for a mock interview platform built using Express.js and TypeScript. It provides endpoints for managing interviews and results.
+This is the backend service for **Interview Buddy** (also known as Mock Interview AI). It provides the core API for managing mock interviews, handling AI integrations, processing file uploads, and securely interacting with the database.
 
-## Directory Structure
-```
-mock-interview-ai-backend
-├── src
-│   ├── app.ts
-│   ├── server.ts
-│   ├── controllers
-│   │   ├── interviewController.ts
-│   │   └── resultsController.ts
-│   ├── routes
-│   │   ├── interviewRoutes.ts
-│   │   └── resultsRoutes.ts
-│   ├── middleware
-│   │   └── errorHandler.ts
-│   ├── types
-│   │   └── index.ts
-│   └── utils
-│       └── index.ts
-├── package.json
-├── tsconfig.json
-└── README.md
-```
+## 🚀 Tech Stack
 
-## Installation
-1. Clone the repository:
+- **Runtime**: [Node.js](https://nodejs.org/) & [TypeScript](https://www.typescriptlang.org/)
+- **Framework**: [Express.js](https://expressjs.com/)
+- **Database**: [MongoDB](https://www.mongodb.com/) (via [Mongoose](https://mongoosejs.com/))
+- **Authentication**: [Firebase Admin SDK](https://firebase.google.com/docs/admin/setup)
+- **AI Integration**: [Groq SDK](https://console.groq.com/docs/quickstart) for fast LLM inference
+- **File Uploads**: [Multer](https://github.com/expressjs/multer)
+- **Security & Utilities**: `helmet`, `cors`, `express-rate-limit`, `dotenv`, `uuid`
+
+## 📂 Project Structure
+
+- `src/` - Application source code.
+  - `controllers/` - Request handlers (e.g., sessions, interviews).
+  - `models/` - Mongoose database schemas.
+  - `server.ts` - Main entry point to bootstrap the Express app.
+- `uploads/` / `private_uploads/` - Local storage directories for uploaded files (e.g. resumes).
+
+## 🛠️ Getting Started
+
+### Prerequisites
+
+- **Node.js** (v16+ recommended)
+- **npm** (or your preferred package manager)
+- **MongoDB** (Local instance or MongoDB Atlas URI)
+
+### Installation
+
+1. **Clone the repository** (or navigate to the backend directory):
+   ```bash
+   cd interview-royale-backend
    ```
-   git clone <repository-url>
-   ```
-2. Navigate to the project directory:
-   ```
-   cd mock-interview-ai-backend
-   ```
-3. Install the dependencies:
-   ```
+
+2. **Install dependencies**:
+   ```bash
    npm install
    ```
 
-## Usage
-1. Start the server:
+3. **Environment Setup**:
+   Create a `.env` file in the root directory and configure your environment variables:
+   ```env
+   PORT=3000
+   MONGODB_URI=your_mongodb_connection_string
+   GROQ_API_KEY=your_groq_api_key
+   # Add Firebase Admin SDK credentials if required
    ```
-   npm run start
-   ```
-2. The server will run on `http://localhost:3000` (or the port specified in `app.ts`).
 
-## API Endpoints
-- **Interviews**
-  - `GET /interview`: Retrieve a list of interviews.
-  - `POST /interview`: Create a new interview.
+### Development
 
-- **Results**
-  - `GET /results`: Retrieve results for interviews.
-  - `POST /results`: Submit results for an interview.
+To start the development server with hot-reloading (`ts-node-dev`):
+```bash
+npm run dev
+```
 
-## Contributing
-Contributions are welcome! Please open an issue or submit a pull request for any enhancements or bug fixes.
+### Build for Production
 
-## License
-This project is licensed under the MIT License.
+To compile the TypeScript code into JavaScript:
+```bash
+npm run build
+```
+
+To start the production server:
+```bash
+npm run start
+```
+
+## 🔌 API Endpoints
+
+The backend exposes a REST API with the following key routes (all prefixed with `/api` unless otherwise noted):
+
+- **Health Check**: `/api/health`
+- **Interviews**: `/api/interview` (GET, POST)
+- **Interview Results**: `/api/results` (GET, POST)
+- **Sessions**: `/api/session`
+- **User Management**: `/api/users`
+- **Resumes**: `/api/resume`
+- **Bug Reports**: `/api/bug-report`
+
+## ✨ Core Features
+
+- **Session & Interview Management**: Endpoints to create, update, and manage mock interview sessions.
+- **AI-Powered Feedback**: Integrates with Groq for real-time, high-performance AI responses and feedback generation.
+- **Secure File Handling**: Uses Multer to safely process and store user uploads (like resumes or audio).
+- **Robust Security**: Protected with `helmet` for HTTP headers, `cors` for cross-origin requests, and rate limiting to prevent abuse.
