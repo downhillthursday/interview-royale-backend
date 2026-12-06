@@ -1,44 +1,63 @@
 import { Request, Response, NextFunction } from 'express';
 
+export type InterviewType = 'topic' | 'resume';
+
 export interface NormalizedInterviewConfig {
+  interviewType: InterviewType;
   interviewFocus: string;
   technology: string;
   role: string;
   keyFocusArea: string;
   difficulty: string;
   numberOfQuestions: number;
+  isQuestionCountValid: boolean;
   userId?: string;
 }
 
-const DEFAULT_NUMBER_OF_QUESTIONS = 5;
-const MIN_NUMBER_OF_QUESTIONS = 2;
-const MAX_NUMBER_OF_QUESTIONS = 10;
+const DEFAULT_TOPIC_QUESTIONS = 5;
+const DEFAULT_RESUME_QUESTIONS = 6;
+export const MIN_NUMBER_OF_QUESTIONS = 2;
+export const MAX_NUMBER_OF_QUESTIONS = 10;
 
-const normalizeNumberOfQuestions = (value: any): number => {
+const parseNumberOfQuestions = (
+  value: any,
+  defaultCount: number
+): { count: number; isValid: boolean } => {
   if (value === undefined || value === null || value === '') {
-    return DEFAULT_NUMBER_OF_QUESTIONS;
+    return { count: defaultCount, isValid: true };
   }
 
   const parsedValue = typeof value === 'number' ? value : Number(String(value).trim());
 
-  if (!Number.isInteger(parsedValue)) {
-    return DEFAULT_NUMBER_OF_QUESTIONS;
+  if (
+    !Number.isInteger(parsedValue) ||
+    parsedValue < MIN_NUMBER_OF_QUESTIONS ||
+    parsedValue > MAX_NUMBER_OF_QUESTIONS
+  ) {
+    return { count: defaultCount, isValid: false };
   }
 
-  return Math.min(MAX_NUMBER_OF_QUESTIONS, Math.max(MIN_NUMBER_OF_QUESTIONS, parsedValue));
+  return { count: parsedValue, isValid: true };
 };
 
 export const normalizeInterviewConfig = (body: any = {}): NormalizedInterviewConfig => {
+  const interviewType: InterviewType = body.interviewType === 'resume' ? 'resume' : 'topic';
+  const defaultCount =
+    interviewType === 'resume' ? DEFAULT_RESUME_QUESTIONS : DEFAULT_TOPIC_QUESTIONS;
+  const { count, isValid } = parseNumberOfQuestions(body.numberOfQuestions, defaultCount);
+
   const interviewFocus = String(body.interviewFocus ?? body.jobRole ?? body.role ?? '').trim();
   const technology = String(body.technology ?? body.keyFocus ?? body.keyFocusArea ?? '').trim();
 
   return {
+    interviewType,
     interviewFocus,
     technology,
     role: interviewFocus,
     keyFocusArea: technology,
     difficulty: String(body.difficulty ?? 'Intermediate').trim() || 'Intermediate',
-    numberOfQuestions: normalizeNumberOfQuestions(body.numberOfQuestions),
+    numberOfQuestions: count,
+    isQuestionCountValid: isValid,
     userId: body.userId,
   };
 };

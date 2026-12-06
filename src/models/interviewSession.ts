@@ -1,5 +1,6 @@
 export interface InterviewSession {
   interviewId: string;
+  interviewType?: 'topic' | 'resume';
   currentQuestionNumber: number;
   totalQuestions: number;
 

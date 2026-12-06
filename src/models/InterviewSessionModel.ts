@@ -14,9 +14,13 @@ export interface IMessage {
   content: string;
 }
 
+export type InterviewType = 'topic' | 'resume';
+
 export interface IInterviewSession extends Document {
   sessionId: string;
   userId: string; // Can be temporary string if no auth, or user._id if auth exists
+  interviewType: InterviewType;
+  resumeContext?: string;
   role: string;
   difficulty: string;
   keyFocusArea: string;
@@ -56,6 +60,8 @@ const interviewSessionSchema = new Schema<IInterviewSession>(
   {
     sessionId: { type: String, required: true, unique: true, index: true },
     userId: { type: String, required: true, index: true },
+    interviewType: { type: String, enum: ['topic', 'resume'], default: 'topic' },
+    resumeContext: { type: String, default: '' },
     role: { type: String, default: '' },
     difficulty: { type: String, required: true },
     keyFocusArea: { type: String, default: '' },
