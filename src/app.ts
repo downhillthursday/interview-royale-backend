@@ -20,17 +20,53 @@ if (!fs.existsSync(uploadsPath)) {
 }
 
 app.disable('x-powered-by');
-app.use(helmet());
-const allowedOrigins = ['http://localhost:5173', 'http://localhost:5000'];
-if (process.env.FRONTEND_URL) {
-  allowedOrigins.push(...process.env.FRONTEND_URL.split(','));
-}
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
-app.use(cors({
-  origin: allowedOrigins,
+const configuredOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const defaultOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  'http://localhost:5000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5000',
+];
+const allowedOriginsSet = new Set([...defaultOrigins, ...configuredOrigins]);
+
+const isOriginAllowed = (origin: string): boolean => {
+  const normalized = origin.replace(/\/+$/, '');
+  if (allowedOriginsSet.has(normalized)) return true;
+  // Allow any localhost and 127.0.0.1 port for local development
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized);
+};
+
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || isOriginAllowed(origin)) {
+      callback(null, true);
+    } else {
+      callback(null, false);
+    }
+  },
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
+
+app.use('/uploads', express.static(uploadsPath));
 app.use(json({ limit: '1mb' }));
 
 app.get('/', (_, res) => {
