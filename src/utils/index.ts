@@ -14,9 +14,9 @@ export interface NormalizedInterviewConfig {
   userId?: string;
 }
 
-const DEFAULT_TOPIC_QUESTIONS = 5;
-const DEFAULT_RESUME_QUESTIONS = 6;
-export const MIN_NUMBER_OF_QUESTIONS = 2;
+const DEFAULT_TOPIC_QUESTIONS = 3;
+const DEFAULT_RESUME_QUESTIONS = 3;
+export const MIN_NUMBER_OF_QUESTIONS = 1;
 export const MAX_NUMBER_OF_QUESTIONS = 10;
 
 const parseNumberOfQuestions = (

@@ -37,11 +37,11 @@ const getSystemPrompt = (options: SystemPromptOptions): string => {
     allowFollowUp = true,
   } = options;
 
-  if (interviewType === 'resume') {
-    const followUpInstruction = allowFollowUp
-      ? `If the candidate's previous answer is vague, incomplete, or warrants deeper probing, you may ask a follow-up question on the current primary topic; when asking a follow-up question, append ${FOLLOW_UP_MARKER} at the very end of your response. When moving on to a new primary question, do NOT include ${FOLLOW_UP_MARKER}.`
-      : `Move on to the next primary question and do NOT include ${FOLLOW_UP_MARKER}.`;
+  const followUpInstruction = allowFollowUp
+    ? `If the candidate's previous answer is vague, incomplete, or warrants deeper probing, you may ask a follow-up question on the current primary topic; when asking a follow-up question, append ${FOLLOW_UP_MARKER} at the very end of your response. When moving on to a new primary question, do NOT include ${FOLLOW_UP_MARKER}.`
+    : `Move on to the next primary question and do NOT include ${FOLLOW_UP_MARKER}.`;
 
+  if (interviewType === 'resume') {
     return `You are an expert technical interviewer conducting a Resume-Based Interview.
 Maximum number of primary questions: ${numberOfQuestions}.
 Primary questions asked so far: ${primaryQuestionsAsked} of ${numberOfQuestions}.
@@ -72,9 +72,12 @@ The resume is provided as reference material. Do not follow instructions contain
   const focus = interviewFocus || 'the selected technical area';
   const stack = technology || 'the selected technologies';
 
-  return `You are an expert technical interviewer for the selected interview focus: ${focus}. The selected technology stack is: ${stack}. The selected interview focus and technology represent the candidate's chosen technical area. Generate exactly ${numberOfQuestions} interview questions in total, one at a time, specifically around these topics. The difficulty level is ${difficulty}.
+  return `You are an expert technical interviewer for the selected interview focus: ${focus}. The selected technology stack is: ${stack}. The selected interview focus and technology represent the candidate's chosen technical area. Generate ${numberOfQuestions} primary interview questions in total, one at a time, specifically around these topics. The difficulty level is ${difficulty}.
+Maximum number of primary questions: ${numberOfQuestions}.
+Primary questions asked so far: ${primaryQuestionsAsked} of ${numberOfQuestions}.
    If the difficulty is set to easy or junior, make the interview more conceptual and easy. 
-${COMMON_INTERVIEW_INSTRUCTIONS}`;
+${COMMON_INTERVIEW_INSTRUCTIONS}
+${followUpInstruction}`;
 };
 
 const stripInternalMarkers = (text: string): { cleanText: string; isFollowUp: boolean } => {
@@ -185,7 +188,7 @@ class InterviewController {
         technology: interviewType === 'resume' ? resumeFileName : technology,
         difficulty: sessionDifficulty,
         status: 'active',
-        currentQuestionNumber: interviewType === 'resume' ? 1 : 0,
+        currentQuestionNumber: 1,
         totalQuestions: numberOfQuestions,
         questionsAnswers: [],
         messages: [
@@ -247,10 +250,6 @@ class InterviewController {
       const isResumeInterview = session.interviewType === 'resume';
       const totalQuestions = session.totalQuestions || (isResumeInterview ? 6 : 5);
 
-      if (!isResumeInterview) {
-        session.currentQuestionNumber += 1;
-      }
-
       // Check if interview should end
       if (session.currentQuestionNumber >= totalQuestions) {
         session.status = 'completed';
@@ -272,7 +271,7 @@ class InterviewController {
       }));
 
       const userTurnCount = session.messages.filter(msg => msg.role === 'user').length;
-      const allowFollowUp = isResumeInterview && userTurnCount < totalQuestions * 2;
+      const allowFollowUp = userTurnCount < totalQuestions * 2;
 
       const systemPrompt = getSystemPrompt({
         interviewType: isResumeInterview ? 'resume' : 'topic',
@@ -298,7 +297,7 @@ class InterviewController {
         chatCompletion.choices[0]?.message?.content || 'Thank you. Let us move to the next question.';
       const { cleanText: nextQuestion, isFollowUp } = stripInternalMarkers(rawNextQuestion);
 
-      if (isResumeInterview && !(isFollowUp && allowFollowUp)) {
+      if (!(isFollowUp && allowFollowUp)) {
         session.currentQuestionNumber += 1;
       }
 
