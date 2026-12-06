@@ -8,4 +8,5 @@ export const setSessionRoutes = (app: Router) => {
   app.get('/interview-sessions/:id', authenticateUser, sessionController.getSession.bind(sessionController));
   app.get('/interview-sessions/user/:userId', authenticateUser, sessionController.getUserSessions.bind(sessionController));
   app.patch('/interview-sessions/:id/complete', authenticateUser, groqRateLimiter, sessionController.completeSession.bind(sessionController));
+  app.delete('/interview-sessions/:id', authenticateUser, sessionController.deleteSession.bind(sessionController));
 };

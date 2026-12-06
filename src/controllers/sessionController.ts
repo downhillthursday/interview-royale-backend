@@ -114,6 +114,40 @@ class SessionController {
     }
   }
 
+  // Delete a single interview session
+  public async deleteSession(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        res.status(401).json({ error: 'Authorization required' });
+        return;
+      }
+
+      const { id } = req.params;
+      const session = await InterviewSessionModel.findOne({ sessionId: id });
+
+      if (!session) {
+        res.status(404).json({ error: 'Interview session not found' });
+        return;
+      }
+
+      if (session.userId !== userId) {
+        res.status(403).json({ error: 'You can only delete your own interview sessions' });
+        return;
+      }
+
+      await InterviewSessionModel.deleteOne({ sessionId: id, userId });
+
+      res.json({
+        success: true,
+        message: 'Interview session deleted'
+      });
+    } catch (error) {
+      console.error('Error deleting session:', error);
+      res.status(500).json({ error: 'Failed to delete interview session' });
+    }
+  }
+
   // Complete an interview session and generate feedback
   public async completeSession(req: Request, res: Response): Promise<void> {
     try {
