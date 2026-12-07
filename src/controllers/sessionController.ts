@@ -172,7 +172,7 @@ class SessionController {
         return;
       }
 
-      if (session.status === 'completed') {
+      if (session.status === 'completed' && typeof session.overallScore === 'number') {
         res.status(400).json({ error: 'Interview already completed' });
         return;
       }
